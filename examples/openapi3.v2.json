@@ -1,0 +1,47 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Patients API - OpenAPI Simple V2", "version": "2.0.0" },
+  "servers": [{ "url": "http://localhost:3005" }],
+  "tags": [{ "name": "patients", "description": "Patient records" }],
+  "paths": {
+    "/api/v1/patients": {
+      "get": {
+        "operationId": "getPatients", "tags": ["patients"],
+        "responses": { "200": { "description": "Patient collection" } }
+      },
+      "post": {
+        "operationId": "postPatient", "tags": ["patients"],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PatientInput" } } } },
+        "responses": { "201": { "description": "Patient created" } }
+      }
+    },
+    "/api/v1/patients/{id}": {
+      "get": { "operationId": "getPatient", "tags": ["patients"], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Patient" }, "404": { "description": "Not found" } } },
+      "put": {
+        "operationId": "putPatient", "tags": ["patients"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PatientInput" } } } },
+        "responses": { "200": { "description": "Patient replaced" }, "404": { "description": "Not found" } }
+      },
+      "patch": {
+        "operationId": "patchPatient", "tags": ["patients"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "patientName": { "type": "string", "minLength": 1 }, "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 15, "pattern": "^[0-9+\\-\\s]+$" } } } } } },
+        "responses": { "200": { "description": "Patient partially updated" }, "404": { "description": "Not found" } }
+      },
+      "delete": { "operationId": "deletePatient", "tags": ["patients"], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "204": { "description": "Patient deleted" }, "404": { "description": "Not found" } } }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PatientInput": {
+        "type": "object", "required": ["patientName", "mobileNumber"],
+        "properties": {
+          "patientName": { "type": "string", "minLength": 1 },
+          "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 15, "pattern": "^[0-9+\\-\\s]+$" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
