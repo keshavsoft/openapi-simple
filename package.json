@@ -1,6 +1,6 @@
 {
   "name": "openapi-simple",
-  "version": "3.1.1",
+  "version": "4.1.1",
   "description": "Minimal OpenAPI 3.0.3 HTTP API bridge backed by json-file-operations-store",
   "type": "module",
   "main": "./src/index.js",
@@ -8,7 +8,8 @@
     ".": "./src/index.js",
     "./v1": "./src/v1/index.js",
     "./v2": "./src/v2/index.js",
-    "./v3": "./src/v3/index.js"
+    "./v3": "./src/v3/index.js",
+    "./v4": "./src/v4/index.js"
   },
   "files": [
     "src",
@@ -21,7 +22,8 @@
     "start": "node src/v1/app.js",
     "test": "node --test",
     "start:v2": "node src/v2/app.js",
-    "start:v3": "node src/v3/app.js"
+    "start:v3": "node src/v3/app.js",
+    "blueprint:v4": "node src/v4/export.js"
   },
   "engines": {
     "node": ">=20"

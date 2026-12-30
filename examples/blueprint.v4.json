@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/api/v1/appointments/show",
+    "method": "GET",
+    "operationId": "showAppointments",
+    "resource": "appointments",
+    "hasBody": false,
+    "handler": "get",
+    "queryParams": [
+      "id"
+    ]
+  },
+  {
+    "path": "/api/v1/appointments/create",
+    "method": "POST",
+    "operationId": "createAppointment",
+    "resource": "appointments",
+    "hasBody": true,
+    "handler": "post",
+    "schemaRef": "#/components/schemas/AppointmentInput"
+  }
+]
