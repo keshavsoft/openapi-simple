@@ -1,0 +1,148 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Patients API",
+    "version": "3.0.0",
+    "description": "OpenAPI 3.0.3 API for patients (create and read)."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3005"
+    }
+  ],
+  "tags": [
+    {
+      "name": "patients",
+      "description": "Patient records stored in data/patients.json"
+    }
+  ],
+  "paths": {
+    "/api/v1/patients/show": {
+      "get": {
+        "operationId": "showPatients",
+        "tags": [
+          "patients"
+        ],
+        "summary": "Read all patients or one patient by id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Patients list or single patient record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Patient"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Patient"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Patient not found"
+          }
+        }
+      }
+    },
+    "/api/v1/patients/create": {
+      "post": {
+        "operationId": "createPatient",
+        "tags": [
+          "patients"
+        ],
+        "summary": "Create a patient",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Patient created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PatientInput": {
+        "type": "object",
+        "required": [
+          "patientName",
+          "mobileNumber"
+        ],
+        "properties": {
+          "patientName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mobileNumber": {
+            "type": "string",
+            "minLength": 7,
+            "maxLength": 15,
+            "pattern": "^[0-9+\\-\\s]+$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Patient": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PatientInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
