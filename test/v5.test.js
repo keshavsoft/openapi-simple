@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import createAppV5Default, { createApp as createAppV5, startServer as startServerV5 } from "../src/v5/index.js";
+import createAppV5Default, { createApp as createAppV5, exportBlueprint as exportBlueprintV5, startServer as startServerV5 } from "../src/v5/index.js";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const v4SpecPath = path.join(projectRoot, "examples", "openapi3.v4.json");
@@ -35,6 +35,7 @@ async function startV5TestServer(options = {}) {
 test("v5 exposes a JSON-safe blueprint and handles full CRUD via action paths (?id=)", async () => {
   assert.equal(createAppV5Default, createAppV5);
   assert.equal(typeof startServerV5, "function");
+  assert.equal(typeof exportBlueprintV5, "function");
 
   const { baseUrl, blueprint, routes, dataRoot, close } = await startV5TestServer();
   try {
@@ -292,5 +293,29 @@ test("v5 handles form-urlencoded, 201 + Location links, 303 redirect, apiRoot, a
     }
   } finally {
     await close();
+  }
+});
+
+test("v5 exportBlueprint pulls JSON-safe blueprint without starting a server", async () => {
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), "openapi-simple-v5-blueprint-"));
+  try {
+    const outputPath = path.join(tempDir, "blueprint.json");
+    const result = await exportBlueprintV5({ openapiPath: v4SpecPath, outputPath });
+
+    assert.equal(result.outputPath, outputPath);
+    assert.equal(result.blueprint.length, 4);
+    assert.deepEqual(
+      result.blueprint.map((item) => [item.method, item.path, item.handler]),
+      [
+        ["GET", "/api/v1/appointments/show", "get"],
+        ["POST", "/api/v1/appointments/create", "post"],
+        ["PATCH", "/api/v1/appointments/update", "patch"],
+        ["DELETE", "/api/v1/appointments/delete", "delete"]
+      ]
+    );
+    const written = JSON.parse(await readFile(outputPath, "utf8"));
+    assert.deepEqual(written, result.blueprint);
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
   }
 });

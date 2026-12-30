@@ -523,7 +523,7 @@
     <div class="header-inner">
       <a class="brand" href="#content">
         <span>openapi-simple</span>
-        <span class="brand-badge">v1.1.1</span>
+        <span class="brand-badge">v5.1.1</span>
       </a>
       <nav class="header-nav" aria-label="Primary">
         <ul>
@@ -546,12 +546,13 @@
       <nav aria-label="Page sections">
         <ul>
           <li><a href="#why">Why openapi-simple</a></li>
+          <li><a href="#story">The story (v1 → v5)</a></li>
+          <li><a href="#repos">Upstream repos</a></li>
           <li><a href="#install">Install</a></li>
           <li><a href="#quick-start">Quick start</a></li>
-          <li><a href="#openapi-example">OpenAPI 3 example</a></li>
+          <li><a href="#blueprint">Blueprint JSON</a></li>
           <li><a href="#api">API options</a></li>
           <li><a href="#endpoints">Supported endpoints</a></li>
-          <li><a href="#validation">Validation rules</a></li>
           <li><a href="#versioning">Repo &amp; versioning</a></li>
         </ul>
       </nav>
@@ -560,11 +561,12 @@
     <main>
       <div class="hero">
         <h1 id="content" tabindex="-1">Minimal OpenAPI 3.0.3 HTTP API bridge</h1>
-        <p>Pass a standard OpenAPI 3 JSON document and a port. Get validated, JSON file-backed endpoints on plain <code>node:http</code> with zero Express, zero Hono, and zero custom extensions.</p>
+        <p>Pass a standard <code>openapi3.json</code> and a port. In <strong>v5</strong>, <code>openapi-simple</code> pairs <a href="https://github.com/openapistack/openapi-backend"><code>openapi-backend</code></a> (parsing, routing, AJV validation) with <a href="https://www.npmjs.com/package/json-file-operations-store"><code>json-file-operations-store</code></a> for full CRUD, HTML forms, <code>303</code> redirects, and a JSON-safe blueprint.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#quick-start">Quick start</a>
-          <a class="btn" href="https://www.npmjs.com/package/openapi-simple">View on npm</a>
-          <a class="btn" href="https://github.com/keshavsoft/openapi-simple">View on GitHub</a>
+          <a class="btn btn-primary" href="#quick-start">Quick start (v5)</a>
+          <a class="btn" href="https://github.com/keshavsoft/openapi-simple/blob/main/docs/STORY.md">Read the full story</a>
+          <a class="btn" href="https://github.com/openapistack/openapi-backend">openapi-backend</a>
+          <a class="btn" href="https://www.npmjs.com/package/openapi-simple">npm</a>
         </div>
       </div>
 
@@ -572,22 +574,110 @@
         <h2>Why openapi-simple</h2>
         <ul class="feature-grid">
           <li>
-            <strong>Zero framework bloat</strong>
-            Runs directly on Node.js <code>node:http</code>. No middleware learning curve.
+            <strong>Powered by openapi-backend</strong>
+            Battle-tested OpenAPI 3.0/3.1 routing, parameter parsing, and AJV validation in <code>v5</code>.
           </li>
           <li>
             <strong>Pure OpenAPI 3.0.3</strong>
-            Single source of truth with no <code>x-*</code> vendor extensions or extra config files.
+            Single source of truth with zero <code>x-*</code> vendor extensions — supports JSON and <code>x-www-form-urlencoded</code> forms.
           </li>
           <li>
-            <strong>Safe resource binding</strong>
-            Uses <code>tags[0]</code> (or parent path segment), validated against <code>/^[a-zA-Z0-9_-]+$/</code>.
+            <strong>Inspectable JSON blueprint</strong>
+            Pull <code>app.blueprint</code> (or run <code>npm run blueprint:v5</code>) built from <code>api.getOperations()</code>.
           </li>
           <li>
             <strong>Local project data</strong>
-            Defaults to <code>./data</code> in <code>process.cwd()</code>, never inside <code>node_modules</code>.
+            Queued JSON-file CRUD in <code>./data</code> via <code>json-file-operations-store</code>, never inside <code>node_modules</code>.
           </li>
         </ul>
+      </section>
+
+      <section class="card" id="story">
+        <h2>The story (v1 &rarr; v5)</h2>
+        <p>Built step by step while keeping <a href="https://github.com/keshavsoft/appointment-notifier-v2"><code>appointment-notifier-v2</code></a> ultra-lean. Read the full narrative and Mermaid diagram in <a href="https://github.com/keshavsoft/openapi-simple/blob/main/docs/STORY.md"><code>docs/STORY.md</code></a>.</p>
+        <div class="table-scroll">
+          <table>
+            <caption>Evolution from hand-rolled v1 to openapi-backend-powered v5</caption>
+            <thead>
+              <tr>
+                <th scope="col">Version</th>
+                <th scope="col">Milestone</th>
+                <th scope="col">Key lesson</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>v1</code></td>
+                <td>Default root export — minimal <code>GET</code> + <code>POST</code> bridge on <code>node:http</code>.</td>
+                <td>Small and easy to read.</td>
+              </tr>
+              <tr>
+                <td><code>v2</code></td>
+                <td>Added <code>PUT</code>/<code>PATCH</code>/<code>DELETE</code>, <code>methods/</code> naming, form-urlencoded, <code>201 + Location</code>, and <code>303</code> redirects.</td>
+                <td>Hand-rolling OpenAPI parsing and schema validation invites edge-case bugs.</td>
+              </tr>
+              <tr>
+                <td><code>v3</code></td>
+                <td>Simplified back to a flat endpoints array for <code>GET</code> + <code>POST</code>.</td>
+                <td>Build once, then filter by path &rarr; method &rarr; run.</td>
+              </tr>
+              <tr>
+                <td><code>v4</code></td>
+                <td>Pure JSON blueprint exporter (<code>createBlueprint</code> / <code>exportBlueprint</code>).</td>
+                <td>Separating JSON data from JS functions clarifies the whole mental model.</td>
+              </tr>
+              <tr>
+                <td><code>v5</code></td>
+                <td>Adopted <a href="https://github.com/openapistack/openapi-backend"><code>openapi-backend</code></a> + auto-wired <a href="https://www.npmjs.com/package/json-file-operations-store"><code>json-file-operations-store</code></a>.</td>
+                <td>Stop reinventing OpenAPI/AJV — keep <code>openapi-simple</code> a thin, reliable bridge.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="repos">
+        <h2>Key upstream repos</h2>
+        <div class="table-scroll">
+          <table>
+            <caption>Packages and references behind openapi-simple/v5</caption>
+            <thead>
+              <tr>
+                <th scope="col">Repo / Package</th>
+                <th scope="col">Links</th>
+                <th scope="col">Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>openapi-backend</strong></td>
+                <td><a href="https://github.com/openapistack/openapi-backend">GitHub</a> &middot; <a href="https://www.npmjs.com/package/openapi-backend">npm</a> &middot; <a href="https://openapistack.co">Docs</a></td>
+                <td>OpenAPI 3.0/3.1 routing, params, AJV validation, and <code>getOperations()</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>json-file-operations-store</strong></td>
+                <td><a href="https://github.com/keshavsoft/json-file-operations-store">GitHub</a> &middot; <a href="https://www.npmjs.com/package/json-file-operations-store">npm</a></td>
+                <td>Queued JSON-file CRUD persistence in <code>./data</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>ajv</strong></td>
+                <td><a href="https://www.npmjs.com/package/ajv">npm</a></td>
+                <td>JSON Schema validator used internally by <code>openapi-backend</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>@readme/openapi-parser</strong></td>
+                <td><a href="https://www.npmjs.com/package/@readme/openapi-parser">npm</a></td>
+                <td>OpenAPI validation &amp; <code>$ref</code> dereferencing (fork of <a href="https://www.npmjs.com/package/@apidevtools/swagger-parser">@apidevtools/swagger-parser</a>).</td>
+              </tr>
+              <tr>
+                <td><strong>appointment-notifier-v2</strong></td>
+                <td><a href="https://github.com/keshavsoft/appointment-notifier-v2">GitHub</a></td>
+                <td>Real-world CareCall app running on <code>openapi-simple/v5</code> + <code>socket.io</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Also evaluated: <a href="https://www.npmjs.com/package/json-server"><code>json-server</code></a>, <a href="https://github.com/stoplightio/prism">Stoplight Prism</a>, <a href="https://www.npmjs.com/package/fastify-openapi-glue"><code>fastify-openapi-glue</code></a>, and <a href="https://www.npmjs.com/package/express-openapi-validator"><code>express-openapi-validator</code></a>.</p>
       </section>
 
       <section class="card" id="install">
@@ -600,17 +690,36 @@
       </section>
 
       <section class="card" id="quick-start">
-        <h2>Quick start</h2>
-        <p>Create <code>app.js</code> beside your <code>openapi3.json</code> and call <code>startServer</code>:</p>
+        <h2>Quick start (v5)</h2>
+        <p>Import from <code>openapi-simple/v5</code> (default root export remains <code>v1</code> for backwards compatibility):</p>
         <div class="code-wrap">
           <button type="button" class="copy-btn" data-copy>Copy</button>
-          <pre><code>import { readFile } from "node:fs/promises";
-import { startServer } from "openapi-simple";
+          <pre><code>import { startServer } from "openapi-simple/v5";
 
-const openapi = JSON.parse(await readFile("./openapi3.json", "utf8"));
-await startServer({ openapi, port: 3005 });</code></pre>
+const app = await startServer({
+  openapiPath: "./openapi3.json",
+  dataRoot: "./data",
+  port: 3005
+});
+
+console.log(JSON.stringify(app.blueprint, null, 2));</code></pre>
         </div>
-        <p>Run it with <code>node app.js</code>. Records are stored in <code>./data/&lt;resource&gt;.json</code>, and the active OpenAPI document is served at <code>http://localhost:3005/openapi3.json</code>.</p>
+        <p>Run it with <code>node app.js</code>. Records persist in <code>./data/&lt;resource&gt;.json</code>, and the active OpenAPI document is served at <code>http://localhost:3005/openapi3.json</code>.</p>
+      </section>
+
+      <section class="card" id="blueprint">
+        <h2>Pull blueprint as JSON</h2>
+        <p>Extract the exact JSON-safe route plan derived from <code>openapi-backend</code>'s <code>api.getOperations()</code> without starting a server:</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>import { exportBlueprint } from "openapi-simple/v5";
+
+const { blueprint } = await exportBlueprint({
+  openapiPath: "./openapi3.json",
+  outputPath: "./blueprint.json"
+});</code></pre>
+        </div>
+        <p>Or via CLI: <code>npm run blueprint:v5</code> (custom paths: <code>node src/v5/exportBlueprint.js ./openapi3.json ./blueprint.json</code>).</p>
       </section>
 
       <section class="card" id="openapi-example">
@@ -665,8 +774,8 @@ await startServer({ openapi, port: 3005 });</code></pre>
       </section>
 
       <section class="card" id="api">
-        <h2>API options</h2>
-        <p>Import <code>startServer</code> or <code>createApp</code> from <code>openapi-simple</code> (or explicitly from <code>openapi-simple/v1</code>).</p>
+        <h2>API options (v5)</h2>
+        <p>Import <code>startServer</code>, <code>createApp</code>, <code>buildBlueprint</code>, or <code>exportBlueprint</code> from <code>openapi-simple/v5</code>.</p>
         <div class="table-scroll">
           <table>
             <caption>Options accepted by startServer(options) and createApp(options)</caption>
@@ -703,16 +812,27 @@ await startServer({ openapi, port: 3005 });</code></pre>
                 <td><code>./data</code></td>
                 <td>Directory for JSON data files resolved against <code>process.cwd()</code>.</td>
               </tr>
+              <tr>
+                <td><code>apiRoot</code></td>
+                <td><code>""</code></td>
+                <td>Optional URL prefix (for example <code>"/v1"</code> or <code>"/poc"</code>).</td>
+              </tr>
+              <tr>
+                <td><code>strict</code></td>
+                <td><code>true</code></td>
+                <td>Strict OpenAPI validation via <code>openapi-backend</code> at startup.</td>
+              </tr>
             </tbody>
           </table>
         </div>
+        <p>Returns <code>{ server, handleRequest, api, blueprint, routes, store, openapi, port, host, dataRoot }</code> (plus <code>url</code> on <code>startServer</code>).</p>
       </section>
 
       <section class="card" id="endpoints">
-        <h2>Supported endpoints (v1)</h2>
+        <h2>Supported endpoints (v5)</h2>
         <div class="table-scroll">
           <table>
-            <caption>HTTP method to handler mapping in src/v1</caption>
+            <caption>HTTP method to json-file-operations-store mapping in src/v5</caption>
             <thead>
               <tr>
                 <th scope="col">Method</th>
@@ -723,23 +843,38 @@ await startServer({ openapi, port: 3005 });</code></pre>
             <tbody>
               <tr>
                 <td><code>GET</code></td>
-                <td>Read all rows, or one row when <code>?id=&lt;id&gt;</code> is supplied.</td>
+                <td>Read all rows, or one row by <code>?id=</code> or <code>/{id}</code>.</td>
                 <td><code>200</code>, <code>404</code></td>
               </tr>
               <tr>
                 <td><code>POST</code></td>
-                <td>Validate JSON body against OpenAPI schema and append record.</td>
-                <td><code>201</code>, <code>400</code>, <code>413</code></td>
+                <td>Validate JSON or <code>x-www-form-urlencoded</code> body and append record.</td>
+                <td><code>201</code> (+ <code>Location</code>), <code>303</code>, <code>400</code>, <code>413</code></td>
+              </tr>
+              <tr>
+                <td><code>PUT</code></td>
+                <td>Full replace via <code>replaceById</code> (preserves <code>id</code>).</td>
+                <td><code>200</code>, <code>303</code>, <code>400</code>, <code>404</code>, <code>413</code></td>
+              </tr>
+              <tr>
+                <td><code>PATCH</code></td>
+                <td>Partial update via <code>updateById</code> (preserves <code>id</code> &amp; untouched fields).</td>
+                <td><code>200</code>, <code>303</code>, <code>400</code>, <code>404</code>, <code>413</code></td>
+              </tr>
+              <tr>
+                <td><code>DELETE</code></td>
+                <td>Remove row via <code>deleteById</code>.</td>
+                <td><code>204</code>, <code>303</code>, <code>400</code>, <code>404</code></td>
               </tr>
               <tr>
                 <td><code>OPTIONS</code></td>
-                <td>CORS preflight response for defined paths.</td>
-                <td><code>204</code></td>
+                <td>Route-scoped CORS preflight with <code>Allow</code> header.</td>
+                <td><code>204</code>, <code>404</code></td>
               </tr>
               <tr>
                 <td><code>GET /openapi3.json</code></td>
-                <td>Serves the active OpenAPI 3.0.3 document.</td>
-                <td><code>200</code></td>
+                <td>Serves the active raw OpenAPI 3.0.3 document.</td>
+                <td><code>200</code>, <code>405</code></td>
               </tr>
             </tbody>
           </table>
@@ -760,14 +895,15 @@ await startServer({ openapi, port: 3005 });</code></pre>
 
       <section class="card" id="versioning">
         <h2>Repo &amp; versioning</h2>
-        <p>Engine code is versioned inside <code>src/</code> following the KeshavSoft package layout, while <code>openapi3.json</code> and <code>data/</code> stay at the project root:</p>
         <div class="code-wrap">
           <button type="button" class="copy-btn" data-copy>Copy</button>
-          <pre><code>openapi3.json       # sample patients OpenAPI 3.0.3 spec
-docs/index.html     # GitHub Pages documentation
+          <pre><code>openapi3.json       # sample patients spec (v1)
+examples/           # openapi3.v2.json, openapi3.v4.json, blueprint.v4.json
+docs/               # index.html (GitHub Pages) &amp; STORY.md (evolution &amp; links)
 src/index.js        # root export (re-exports ./v1/index.js)
-src/v1/             # versioned engine (index.js, app.js, crud/)
-test/               # app.test.js, create.bat, read.bat
+src/v1/ .. src/v4/  # earlier milestones
+src/v5/             # recommended engine (openapi-backend + json-file-operations-store + exportBlueprint)
+test/               # app.test.js, v2.test.js, v3.test.js, v4.test.js, v5.test.js
 data/               # JSON data files</code></pre>
         </div>
       </section>

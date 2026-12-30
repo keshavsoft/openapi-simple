@@ -25,7 +25,8 @@
     "start:v2": "node src/v2/app.js",
     "start:v3": "node src/v3/app.js",
     "blueprint:v4": "node src/v4/export.js",
-    "start:v5": "node src/v5/app.js"
+    "start:v5": "node src/v5/app.js",
+    "blueprint:v5": "node src/v5/exportBlueprint.js"
   },
   "engines": {
     "node": ">=20"

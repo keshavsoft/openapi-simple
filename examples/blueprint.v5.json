@@ -1,0 +1,45 @@
+[
+  {
+    "path": "/api/v1/appointments/show",
+    "method": "GET",
+    "operationId": "showAppointments",
+    "resource": "appointments",
+    "hasBody": false,
+    "handler": "get",
+    "queryParams": [
+      "id"
+    ]
+  },
+  {
+    "path": "/api/v1/appointments/create",
+    "method": "POST",
+    "operationId": "createAppointment",
+    "resource": "appointments",
+    "hasBody": true,
+    "handler": "post",
+    "schemaRef": "#/components/schemas/AppointmentInput"
+  },
+  {
+    "path": "/api/v1/appointments/update",
+    "method": "PATCH",
+    "operationId": "updateAppointment",
+    "resource": "appointments",
+    "hasBody": true,
+    "handler": "patch",
+    "queryParams": [
+      "id"
+    ],
+    "schemaRef": "#/components/schemas/AppointmentPatch"
+  },
+  {
+    "path": "/api/v1/appointments/delete",
+    "method": "DELETE",
+    "operationId": "deleteAppointment",
+    "resource": "appointments",
+    "hasBody": false,
+    "handler": "delete",
+    "queryParams": [
+      "id"
+    ]
+  }
+]
