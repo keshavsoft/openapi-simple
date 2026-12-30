@@ -332,7 +332,7 @@ data/                    # JSON data directory
 npm test
 ```
 
-Runs all `v1`–`v6` test suites via `node --test` (23 tests).
+Runs the test suites via `node --test`.
 
 ## License
 
