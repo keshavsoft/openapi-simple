@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "light dark";
+    } catch {
+      document.querySelector('meta[name="color-scheme"]').content = "light dark";
+    }
+  </script>
+  <title>openapi-simple — Minimal OpenAPI 3.0.3 HTTP API Bridge</title>
+  <meta name="description" content="Zero-framework Node.js HTTP API bridge driven purely by standard OpenAPI 3.0.3 and backed by json-file-operations-store.">
+  <style>
+    :root {
+      --bg-light: #f8fafc;
+      --bg-dark: #0b1120;
+      --surface-light: #ffffff;
+      --surface-dark: #111827;
+      --surface-alt-light: #f1f5f9;
+      --surface-alt-dark: #1e293b;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #475569;
+      --muted-dark: #cbd5e1;
+      --border-light: #cbd5e1;
+      --border-dark: #334155;
+      --accent-light: #0b57d0;
+      --accent-dark: #60a5fa;
+      --accent-contrast-light: #ffffff;
+      --accent-contrast-dark: #0b1120;
+      --code-bg-light: #0f172a;
+      --code-bg-dark: #020617;
+      --code-text: #e2e8f0;
+      --ok-light: #0f5132;
+      --ok-bg-light: #d1e7dd;
+      --ok-dark: #86efac;
+      --ok-bg-dark: #052e16;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --accent: var(--accent-light);
+      --accent-contrast: var(--accent-contrast-light);
+      --code-bg: var(--code-bg-light);
+      --ok: var(--ok-light);
+      --ok-bg: var(--ok-bg-light);
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --accent: var(--accent-dark);
+        --accent-contrast: var(--accent-contrast-dark);
+        --code-bg: var(--code-bg-dark);
+        --ok: var(--ok-dark);
+        --ok-bg: var(--ok-bg-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+        --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+      }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --bg: Canvas;
+        --surface: Canvas;
+        --surface-alt: Canvas;
+        --text: CanvasText;
+        --muted: CanvasText;
+        --border: CanvasText;
+        --accent: LinkText;
+        --accent-contrast: Canvas;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    h1, h2, h3 {
+      line-height: 1.25;
+      text-wrap: balance;
+      margin-top: 0;
+    }
+
+    p, li {
+      text-wrap: pretty;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.2em;
+    }
+
+    :where(a, button, summary):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 100;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      padding: 0.65rem 1rem;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-radius: 0.5rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid currentColor;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-nav a {
+      font-weight: 500;
+      text-decoration: none;
+      padding: 0.25rem 0.1rem;
+    }
+
+    .header-nav a:hover {
+      text-decoration: underline;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-block-size: 2.25rem;
+      min-inline-size: 2.25rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-icon-light { display: inline; }
+    .theme-icon-dark { display: none; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-light {
+        display: none;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-dark {
+        display: inline;
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-light {
+      display: none;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark {
+      display: inline;
+    }
+
+    .page-grid {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      display: grid;
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 5rem;
+      padding: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+
+    .toc-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+      font-weight: 700;
+    }
+
+    .toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    .toc a {
+      text-decoration: none;
+      font-size: 0.92rem;
+      display: block;
+      padding: 0.15rem 0;
+    }
+
+    .toc a:hover {
+      text-decoration: underline;
+    }
+
+    main {
+      display: grid;
+      gap: 2.25rem;
+      min-width: 0;
+    }
+
+    .hero {
+      padding: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.9rem, 3vw, 2.6rem);
+      margin-bottom: 0.75rem;
+    }
+
+    .hero p {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 44rem;
+      margin: 0 0 1.4rem;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-block-size: 2.5rem;
+      padding: 0.55rem 1rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+    }
+
+    section.card {
+      padding: 1.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+    }
+
+    section.card h2 {
+      font-size: 1.4rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 1rem;
+    }
+
+    .feature-grid li {
+      padding: 1rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+    }
+
+    .feature-grid strong {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin: 0.85rem 0 1.15rem;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem 1.1rem;
+      padding-right: 4.5rem;
+      overflow-x: auto;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color-scheme: dark;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    :not(pre) > code {
+      background: var(--surface-alt);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      font-size: 0.9em;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      min-block-size: 2rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.4rem;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.5rem 0;
+      font-size: 0.95rem;
+    }
+
+    caption {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1.5rem 1.25rem;
+    }
+
+    .footer-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .footer-inner ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 52rem) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+      }
+      .toc {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#content">
+        <span>openapi-simple</span>
+        <span class="brand-badge">v1.1.1</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <ul>
+          <li><a href="https://www.npmjs.com/package/openapi-simple">npm</a></li>
+          <li><a href="https://github.com/keshavsoft/openapi-simple">GitHub</a></li>
+          <li><a href="https://github.com/keshavsoft/openapi-simple/issues">Issues</a></li>
+          <li><a href="https://www.npmjs.com/package/json-file-operations-store">Store</a></li>
+        </ul>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle color theme">
+          <span class="theme-icon-light" aria-hidden="true">&#9790; Dark</span>
+          <span class="theme-icon-dark" aria-hidden="true">&#9728; Light</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page-grid">
+    <aside class="toc" aria-label="On this page">
+      <div class="toc-title">On this page</div>
+      <nav aria-label="Page sections">
+        <ul>
+          <li><a href="#why">Why openapi-simple</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#quick-start">Quick start</a></li>
+          <li><a href="#openapi-example">OpenAPI 3 example</a></li>
+          <li><a href="#api">API options</a></li>
+          <li><a href="#endpoints">Supported endpoints</a></li>
+          <li><a href="#validation">Validation rules</a></li>
+          <li><a href="#versioning">Repo &amp; versioning</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <h1 id="content" tabindex="-1">Minimal OpenAPI 3.0.3 HTTP API bridge</h1>
+        <p>Pass a standard OpenAPI 3 JSON document and a port. Get validated, JSON file-backed endpoints on plain <code>node:http</code> with zero Express, zero Hono, and zero custom extensions.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#quick-start">Quick start</a>
+          <a class="btn" href="https://www.npmjs.com/package/openapi-simple">View on npm</a>
+          <a class="btn" href="https://github.com/keshavsoft/openapi-simple">View on GitHub</a>
+        </div>
+      </div>
+
+      <section class="card" id="why">
+        <h2>Why openapi-simple</h2>
+        <ul class="feature-grid">
+          <li>
+            <strong>Zero framework bloat</strong>
+            Runs directly on Node.js <code>node:http</code>. No middleware learning curve.
+          </li>
+          <li>
+            <strong>Pure OpenAPI 3.0.3</strong>
+            Single source of truth with no <code>x-*</code> vendor extensions or extra config files.
+          </li>
+          <li>
+            <strong>Safe resource binding</strong>
+            Uses <code>tags[0]</code> (or parent path segment), validated against <code>/^[a-zA-Z0-9_-]+$/</code>.
+          </li>
+          <li>
+            <strong>Local project data</strong>
+            Defaults to <code>./data</code> in <code>process.cwd()</code>, never inside <code>node_modules</code>.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="install">
+        <h2>Install</h2>
+        <p>Requires Node.js <strong>20 or newer</strong> and ESM (<code>"type": "module"</code> in your <code>package.json</code>).</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>npm install openapi-simple</code></pre>
+        </div>
+      </section>
+
+      <section class="card" id="quick-start">
+        <h2>Quick start</h2>
+        <p>Create <code>app.js</code> beside your <code>openapi3.json</code> and call <code>startServer</code>:</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>import { readFile } from "node:fs/promises";
+import { startServer } from "openapi-simple";
+
+const openapi = JSON.parse(await readFile("./openapi3.json", "utf8"));
+await startServer({ openapi, port: 3005 });</code></pre>
+        </div>
+        <p>Run it with <code>node app.js</code>. Records are stored in <code>./data/&lt;resource&gt;.json</code>, and the active OpenAPI document is served at <code>http://localhost:3005/openapi3.json</code>.</p>
+      </section>
+
+      <section class="card" id="openapi-example">
+        <h2>OpenAPI 3 example</h2>
+        <p>Standard OpenAPI 3.0.3 defines both the resource name (<code>tags</code>) and the table columns (<code>components.schemas</code>):</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>{
+  "openapi": "3.0.3",
+  "info": { "title": "Patients API", "version": "1.0.0" },
+  "tags": [{ "name": "patients" }],
+  "paths": {
+    "/api/v1/patients/show": {
+      "get": {
+        "operationId": "showPatients",
+        "tags": ["patients"],
+        "parameters": [{ "name": "id", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Patients returned" } }
+      }
+    },
+    "/api/v1/patients/create": {
+      "post": {
+        "operationId": "createPatient",
+        "tags": ["patients"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PatientInput" }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Patient created" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PatientInput": {
+        "type": "object",
+        "required": ["patientName", "mobileNumber"],
+        "properties": {
+          "patientName": { "type": "string", "minLength": 1 },
+          "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 15, "pattern": "^[0-9+\\-\\s]+$" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section class="card" id="api">
+        <h2>API options</h2>
+        <p>Import <code>startServer</code> or <code>createApp</code> from <code>openapi-simple</code> (or explicitly from <code>openapi-simple/v1</code>).</p>
+        <div class="table-scroll">
+          <table>
+            <caption>Options accepted by startServer(options) and createApp(options)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Option</th>
+                <th scope="col">Default</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>openapi</code></td>
+                <td><code>undefined</code></td>
+                <td>In-memory OpenAPI 3.x object. Takes priority over <code>openapiPath</code>.</td>
+              </tr>
+              <tr>
+                <td><code>openapiPath</code></td>
+                <td><code>./openapi3.json</code></td>
+                <td>Path to an OpenAPI 3.x JSON file resolved against <code>process.cwd()</code>.</td>
+              </tr>
+              <tr>
+                <td><code>port</code></td>
+                <td><code>PORT</code> env or <code>3005</code></td>
+                <td>TCP port integer (<code>0</code>–<code>65535</code>).</td>
+              </tr>
+              <tr>
+                <td><code>host</code></td>
+                <td><code>HOST</code> env or all interfaces</td>
+                <td>Optional bind hostname or IP address.</td>
+              </tr>
+              <tr>
+                <td><code>dataRoot</code></td>
+                <td><code>./data</code></td>
+                <td>Directory for JSON data files resolved against <code>process.cwd()</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="endpoints">
+        <h2>Supported endpoints (v1)</h2>
+        <div class="table-scroll">
+          <table>
+            <caption>HTTP method to handler mapping in src/v1</caption>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Behavior</th>
+                <th scope="col">Status codes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET</code></td>
+                <td>Read all rows, or one row when <code>?id=&lt;id&gt;</code> is supplied.</td>
+                <td><code>200</code>, <code>404</code></td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td>Validate JSON body against OpenAPI schema and append record.</td>
+                <td><code>201</code>, <code>400</code>, <code>413</code></td>
+              </tr>
+              <tr>
+                <td><code>OPTIONS</code></td>
+                <td>CORS preflight response for defined paths.</td>
+                <td><code>204</code></td>
+              </tr>
+              <tr>
+                <td><code>GET /openapi3.json</code></td>
+                <td>Serves the active OpenAPI 3.0.3 document.</td>
+                <td><code>200</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="validation">
+        <h2>Validation rules</h2>
+        <p>Incoming <code>POST</code> bodies are validated against the matched operation's OpenAPI 3 schema (resolving local <code>#/components/schemas/</code> references):</p>
+        <ul>
+          <li><code>type</code>: <code>string</code>, <code>integer</code>, <code>number</code>, <code>boolean</code>, <code>array</code>, and nested <code>object</code></li>
+          <li><code>required</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, and <code>format: "email"</code></li>
+          <li><code>enum</code>, <code>oneOf</code>, and <code>additionalProperties: false</code></li>
+          <li>Request body size limit: 1 MB (<code>413</code> if exceeded) and JSON syntax check (<code>400</code>).</li>
+          <li>Internal <code>500</code> errors are logged server-side and returned as <code>{ "error": "Internal server error" }</code>.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="versioning">
+        <h2>Repo &amp; versioning</h2>
+        <p>Engine code is versioned inside <code>src/</code> following the KeshavSoft package layout, while <code>openapi3.json</code> and <code>data/</code> stay at the project root:</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>openapi3.json       # sample patients OpenAPI 3.0.3 spec
+docs/index.html     # GitHub Pages documentation
+src/index.js        # root export (re-exports ./v1/index.js)
+src/v1/             # versioned engine (index.js, app.js, crud/)
+test/               # app.test.js, create.bat, read.bat
+data/               # JSON data files</code></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>MIT License &copy; <a href="https://github.com/keshavsoft">KeshavSoft</a></p>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="https://keshavsoft.github.io/openapi-simple/">Docs</a></li>
+          <li><a href="https://www.npmjs.com/package/openapi-simple">npm</a></li>
+          <li><a href="https://github.com/keshavsoft/openapi-simple">GitHub</a></li>
+          <li><a href="https://github.com/keshavsoft/openapi-simple/issues">Issues</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite"></div>
+
+  <script>
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const toggleBtn = document.getElementById("theme-toggle");
+    const liveStatus = document.getElementById("live-status");
+    const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function currentRenderedScheme() {
+      if (meta.content === "dark" || meta.content === "light") return meta.content;
+      return darkMedia.matches ? "dark" : "light";
+    }
+
+    function applyStoredScheme(value) {
+      meta.content = value === "dark" || value === "light" ? value : "light dark";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const systemScheme = darkMedia.matches ? "dark" : "light";
+      const target = currentRenderedScheme() === "dark" ? "light" : "dark";
+      try {
+        if (target === systemScheme) {
+          localStorage.removeItem("color-scheme");
+          applyStoredScheme("light dark");
+        } else {
+          localStorage.setItem("color-scheme", target);
+          applyStoredScheme(target);
+        }
+      } catch {
+        applyStoredScheme(target);
+      }
+      liveStatus.textContent = `Switched to ${target} theme.`;
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === "color-scheme") applyStoredScheme(event.newValue);
+    });
+
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const code = button.nextElementSibling?.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = "Copied";
+          liveStatus.textContent = "Code snippet copied to clipboard.";
+          setTimeout(() => { button.textContent = "Copy"; }, 1800);
+        } catch {
+          button.textContent = "Failed";
+          liveStatus.textContent = "Unable to copy code snippet.";
+          setTimeout(() => { button.textContent = "Copy"; }, 1800);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
