@@ -1,6 +1,6 @@
 {
   "name": "openapi-simple",
-  "version": "4.1.1",
+  "version": "5.1.1",
   "description": "Minimal OpenAPI 3.0.3 HTTP API bridge backed by json-file-operations-store",
   "type": "module",
   "main": "./src/index.js",
@@ -9,7 +9,8 @@
     "./v1": "./src/v1/index.js",
     "./v2": "./src/v2/index.js",
     "./v3": "./src/v3/index.js",
-    "./v4": "./src/v4/index.js"
+    "./v4": "./src/v4/index.js",
+    "./v5": "./src/v5/index.js"
   },
   "files": [
     "src",
@@ -23,13 +24,15 @@
     "test": "node --test",
     "start:v2": "node src/v2/app.js",
     "start:v3": "node src/v3/app.js",
-    "blueprint:v4": "node src/v4/export.js"
+    "blueprint:v4": "node src/v4/export.js",
+    "start:v5": "node src/v5/app.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "json-file-operations-store": "^3.0.0"
+    "json-file-operations-store": "^3.0.0",
+    "openapi-backend": "^5.26.1"
   },
   "license": "MIT",
   "author": "KeshavSoft",
