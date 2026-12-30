@@ -10,7 +10,7 @@ Pass a standard `openapi3.json` and a port — get validated JSON file-backed CR
 
 ---
 
-## The Story in 30 Seconds (`v1` → `v5`)
+## The Story in 30 Seconds (`v1` → `v6`)
 
 This package evolved one real step at a time while building [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2):
 
@@ -20,7 +20,8 @@ This package evolved one real step at a time while building [`appointment-notifi
 | **`v2`** | Added `PUT`/`PATCH`/`DELETE`, `{id}` path params, `methods/` naming, `application/x-www-form-urlencoded`, and `response.js` (`201 + Location`, `303` redirect). | Hand-rolling OpenAPI parsing, `$ref` resolution, and validation started growing subtle edge cases. |
 | **`v3`** | Simplified to a flat endpoints array for `GET` + `POST`. | Two-phase mental model clicked: *build endpoints once → filter by path → find by method → run*. |
 | **`v4`** | Pure JSON blueprint exporter (`createBlueprint` / `exportBlueprint`). | Separating **data** (`blueprint.json`) from **JS functions** made the whole engine readable at a glance. |
-| **`v5`** *(recommended)* | Adopted [`openapi-backend`](https://github.com/openapistack/openapi-backend) inside `openapi-simple` + auto-wired [`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store) + `api.getOperations()` blueprint. | Stop reinventing OpenAPI routing and AJV validation — keep `openapi-simple` focused on being the thin JSON-file bridge. |
+| **`v5`** *(npm `5.1.1`)* | Adopted [`openapi-backend`](https://github.com/openapistack/openapi-backend) inside `openapi-simple` + auto-wired [`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store) + `api.getOperations()` blueprint. | Stop reinventing OpenAPI routing and AJV validation — keep `openapi-simple` focused on being the thin JSON-file bridge. |
+| **`v6`** *(unreleased on main)* | Dropped eager `mkdir`, `blueprint` wrappers, and `startServer`. Returns only `{ handleRequest, routes }` and splits files into **`setup/`** vs **`runtime/`**. | Tell the real two-chapter story directly in the folder layout and export only what callers actually use. |
 
 Read the complete narrative, Mermaid diagram, and ecosystem comparison in **[docs/STORY.md](./docs/STORY.md)**.
 
@@ -50,7 +51,7 @@ Requires Node.js `>=20` and ESM (`"type": "module"`).
 npm install openapi-simple
 ```
 
-> **Note:** Default root export (`"openapi-simple"`) still points to **`v1`** for backwards compatibility. Import **`"openapi-simple/v5"`** to use the `openapi-backend`-powered engine.
+> **Note:** `src/v1/`–`src/v4/` were moved into `archive/src/`. npm `5.1.1` ships up to **`"openapi-simple/v5"`**; **`"openapi-simple/v6"`** is ready in `src/v6/` for the next publish.
 
 ---
 
@@ -259,22 +260,69 @@ server.listen(3001);
 
 ---
 
+## What Changed in `v6` (`setup/` vs `runtime/`)
+
+`v6` trims `v5` down to the exact surface a host `node:http` server needs:
+
+- **One export:** `createApp(options)` (removed `startServer`, `parsePort`, `port`, `host`, and CLI boot code).
+- **Two returned values:** `{ handleRequest, routes }` (removed `server`, `api`, `store`, `openapi`, `dataRoot`, and `blueprint`).
+- **No eager `mkdir`:** `json-file-operations-store` creates `data/` automatically on the first write; reads before any write return `[]`.
+- **Two-chapter folder layout:** `setup/` runs once at startup, `runtime/` runs on every incoming HTTP request.
+
+```text
+src/v6/
+├── index.js              # public entry: exports createApp
+├── app.js                # wires spec + store, calls setup/, returns { handleRequest, routes }
+├── setup/
+│   └── register.js       # loops api.getOperations(), attaches dispatch(), builds routes array
+└── runtime/
+    ├── handleRequest.js  # URL check, /openapi3.json, OPTIONS, body read, api.handleRequest()
+    ├── readBody.js       # parses JSON or form-urlencoded body
+    ├── execute.js        # runs GET / POST / PUT / PATCH / DELETE on store (+ allowedMethodsFor)
+    ├── response.js       # picks 201+Location / 303 redirect from OpenAPI spec
+    └── send.js           # writes CORS/Allow headers and JSON/204/error response
+```
+
+```js
+import { createServer } from "node:http";
+import { createApp } from "openapi-simple/v6";
+
+const { handleRequest, routes } = await createApp({
+  openapiPath: "./openapi3.json",
+  dataRoot: "./data"
+});
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  if (url.pathname === "/openapi3.json" || url.pathname.startsWith("/api/")) {
+    return handleRequest(req, res, url);
+  }
+  // Serve static files or WebSockets for everything else
+});
+
+console.log(routes);
+server.listen(3001);
+```
+
+`createApp` options in `v6`: `openapi`, `openapiPath` (`./openapi3.json`), `dataRoot` (`./data`), `apiRoot` (`""`), `strict` (`true`).
+
+---
+
 ## Repo Layout
 
 ```text
 openapi3.json            # sample patients spec (v1)
-examples/                # openapi3.v2.json (REST), openapi3.v4.json (action CRUD), blueprint.v4.json
+examples/                # openapi3.v2.json (REST), openapi3.v4.json (action CRUD), blueprint.v4.json, blueprint.v5.json
 docs/
   index.html             # GitHub Pages documentation site
   STORY.md               # full evolution story, architecture diagram & external references
+archive/
+  src/v1/ .. src/v4/     # earlier milestones moved out of src/
 src/
-  index.js               # root export (currently re-exports ./v1/index.js)
-  v1/                    # original minimal GET + POST engine
-  v2/                    # hand-rolled REST CRUD + response/redirect pipeline
-  v3/                    # simplified flat-array GET + POST engine
-  v4/                    # pure JSON blueprint exporter (createBlueprint / exportBlueprint)
-  v5/                    # recommended engine powered by openapi-backend + json-file-operations-store
-test/                    # app.test.js, v2.test.js, v3.test.js, v4.test.js, v5.test.js
+  index.js               # root export (currently points to ./v1/index.js — update before publish)
+  v5/                    # published in npm 5.1.1 (openapi-backend + startServer + exportBlueprint)
+  v6/                    # leanest engine on main (createApp -> { handleRequest, routes }, setup/ + runtime/)
+test/                    # app.test.js, v2.test.js, v3.test.js, v4.test.js, v5.test.js, v6.test.js
 data/                    # JSON data directory
 ```
 
@@ -284,7 +332,7 @@ data/                    # JSON data directory
 npm test
 ```
 
-Runs all `v1`–`v5` test suites via `node --test`.
+Runs all `v1`–`v6` test suites via `node --test` (23 tests).
 
 ## License
 

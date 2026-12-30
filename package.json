@@ -1,6 +1,6 @@
 {
   "name": "openapi-simple",
-  "version": "5.1.1",
+  "version": "6.1.1",
   "description": "Minimal OpenAPI 3.0.3 HTTP API bridge backed by json-file-operations-store",
   "type": "module",
   "main": "./src/index.js",
@@ -10,7 +10,8 @@
     "./v2": "./src/v2/index.js",
     "./v3": "./src/v3/index.js",
     "./v4": "./src/v4/index.js",
-    "./v5": "./src/v5/index.js"
+    "./v5": "./src/v5/index.js",
+    "./v6": "./src/v6/index.js"
   },
   "files": [
     "src",

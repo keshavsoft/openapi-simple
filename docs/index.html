@@ -546,7 +546,8 @@
       <nav aria-label="Page sections">
         <ul>
           <li><a href="#why">Why openapi-simple</a></li>
-          <li><a href="#story">The story (v1 → v5)</a></li>
+          <li><a href="#story">The story (v1 → v6)</a></li>
+          <li><a href="#v6">v6 layout (setup &amp; runtime)</a></li>
           <li><a href="#repos">Upstream repos</a></li>
           <li><a href="#install">Install</a></li>
           <li><a href="#quick-start">Quick start</a></li>
@@ -593,11 +594,11 @@
       </section>
 
       <section class="card" id="story">
-        <h2>The story (v1 &rarr; v5)</h2>
+        <h2>The story (v1 &rarr; v6)</h2>
         <p>Built step by step while keeping <a href="https://github.com/keshavsoft/appointment-notifier-v2"><code>appointment-notifier-v2</code></a> ultra-lean. Read the full narrative and Mermaid diagram in <a href="https://github.com/keshavsoft/openapi-simple/blob/main/docs/STORY.md"><code>docs/STORY.md</code></a>.</p>
         <div class="table-scroll">
           <table>
-            <caption>Evolution from hand-rolled v1 to openapi-backend-powered v5</caption>
+            <caption>Evolution from hand-rolled v1 to minimal v6</caption>
             <thead>
               <tr>
                 <th scope="col">Version</th>
@@ -629,11 +630,50 @@
               <tr>
                 <td><code>v5</code></td>
                 <td>Adopted <a href="https://github.com/openapistack/openapi-backend"><code>openapi-backend</code></a> + auto-wired <a href="https://www.npmjs.com/package/json-file-operations-store"><code>json-file-operations-store</code></a>.</td>
-                <td>Stop reinventing OpenAPI/AJV — keep <code>openapi-simple</code> a thin, reliable bridge.</td>
+                <td>Stop reinventing OpenAPI/AJV — keep <code>openapi-simple</code> a thin, reliable bridge (published in npm <code>5.1.1</code>).</td>
+              </tr>
+              <tr>
+                <td><code>v6</code></td>
+                <td>Removed eager <code>mkdir</code>, <code>blueprint</code> wrapper, and <code>startServer</code>; split into <code>setup/</code> and <code>runtime/</code>.</td>
+                <td>Export only <code>createApp</code> &rarr; <code>{ handleRequest, routes }</code> and make the folder tree tell the lifecycle story (unreleased on <code>main</code>).</td>
               </tr>
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section class="card" id="v6">
+        <h2>v6 layout: setup/ &amp; runtime/</h2>
+        <p>In <code>src/v6/</code>, the folder tree tells the exact two-chapter lifecycle: <strong>setup</strong> runs once at startup to attach handlers to every OpenAPI endpoint, and <strong>runtime</strong> runs on every incoming HTTP request. <code>createApp()</code> returns only <code>{ handleRequest, routes }</code>, and <code>json-file-operations-store</code> creates <code>data/</code> lazily on the first write.</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>src/v6/
+├── index.js              # public entry: exports createApp
+├── app.js                # wires spec + store, calls setup/, returns { handleRequest, routes }
+├── setup/
+│   └── register.js       # loops api.getOperations(), attaches dispatch(), builds routes array
+└── runtime/
+    ├── handleRequest.js  # URL check, /openapi3.json, OPTIONS, body read, api.handleRequest()
+    ├── readBody.js       # parses JSON or form-urlencoded body
+    ├── execute.js        # runs GET / POST / PUT / PATCH / DELETE on store (+ allowedMethodsFor)
+    ├── response.js       # picks 201+Location / 303 redirect from OpenAPI spec
+    └── send.js           # writes CORS/Allow headers and JSON/204/error response</code></pre>
+        </div>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>import { createServer } from "node:http";
+import { createApp } from "openapi-simple/v6";
+
+const { handleRequest, routes } = await createApp({
+  openapiPath: "./openapi3.json",
+  dataRoot: "./data"
+});
+
+const server = createServer((req, res) =&gt; handleRequest(req, res));
+console.log(routes);
+server.listen(3001);</code></pre>
+        </div>
+        <p><em>Note: npm <code>5.1.1</code> currently ships up to <code>openapi-simple/v5</code>; <code>v6</code> is ready on <code>main</code> for the next version bump.</em></p>
       </section>
 
       <section class="card" id="repos">
@@ -883,7 +923,7 @@ const { blueprint } = await exportBlueprint({
 
       <section class="card" id="validation">
         <h2>Validation rules</h2>
-        <p>Incoming <code>POST</code> bodies are validated against the matched operation's OpenAPI 3 schema (resolving local <code>#/components/schemas/</code> references):</p>
+        <p>Incoming <code>POST</code>, <code>PUT</code>, and <code>PATCH</code> bodies are validated against the matched operation's OpenAPI 3 schema (resolving local <code>#/components/schemas/</code> references):</p>
         <ul>
           <li><code>type</code>: <code>string</code>, <code>integer</code>, <code>number</code>, <code>boolean</code>, <code>array</code>, and nested <code>object</code></li>
           <li><code>required</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, and <code>format: "email"</code></li>
@@ -898,12 +938,13 @@ const { blueprint } = await exportBlueprint({
         <div class="code-wrap">
           <button type="button" class="copy-btn" data-copy>Copy</button>
           <pre><code>openapi3.json       # sample patients spec (v1)
-examples/           # openapi3.v2.json, openapi3.v4.json, blueprint.v4.json
+examples/           # openapi3.v2.json, openapi3.v4.json, blueprint.v4.json, blueprint.v5.json
 docs/               # index.html (GitHub Pages) &amp; STORY.md (evolution &amp; links)
-src/index.js        # root export (re-exports ./v1/index.js)
-src/v1/ .. src/v4/  # earlier milestones
-src/v5/             # recommended engine (openapi-backend + json-file-operations-store + exportBlueprint)
-test/               # app.test.js, v2.test.js, v3.test.js, v4.test.js, v5.test.js
+archive/src/        # earlier milestones (v1 .. v4)
+src/index.js        # root export (currently points to ./v1/index.js — update before publish)
+src/v5/             # published in npm 5.1.1 (openapi-backend + startServer + exportBlueprint)
+src/v6/             # leanest engine on main (createApp -&gt; { handleRequest, routes }, setup/ + runtime/)
+test/               # app.test.js, v2.test.js, v3.test.js, v4.test.js, v5.test.js, v6.test.js
 data/               # JSON data files</code></pre>
         </div>
       </section>

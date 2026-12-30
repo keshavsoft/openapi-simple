@@ -1,29 +1,34 @@
 # The Story Behind `openapi-simple`
 
-How a lean OpenAPI 3 → JSON-file bridge evolved from `v1` to `v5` — including the detours, the side-by-side proof in [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2), and why we adopted [`openapi-backend`](https://github.com/openapistack/openapi-backend).
+How a lean OpenAPI 3 → JSON-file bridge evolved from `v1` to `v6` — including the detours, the side-by-side proof in [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2), why we adopted [`openapi-backend`](https://github.com/openapistack/openapi-backend), and how `v6` stripped everything down to `setup/` and `runtime/`.
 
 ---
 
-## Architecture (`v5`)
+## Architecture (`v6`)
 
 ```mermaid
 flowchart LR
-    Spec["openapi3.json"] --> Backend["openapi-backend<br/>(parse, $ref, match, AJV)"]
-    Backend --> Blueprint["buildBlueprint(api)<br/>(api.getOperations())"]
-    Backend --> Handlers["src/v5/methods.js<br/>(GET, POST, PUT, PATCH, DELETE)"]
-    Handlers --> Store["json-file-operations-store<br/>(data/*.json, queued writes)"]
-    Handlers --> Response["src/v5/response.js<br/>(201 + Location or 303 redirect)"]
+    Spec["openapi3.json"] --> App["src/v6/app.js<br/>(createApp)"]
+    App --> Setup["setup/register.js<br/>(Chapter 1: startup)"]
+    Setup --> Routes["routes array +<br/>dispatch() attached"]
+    Req["HTTP request"] --> Handle["runtime/handleRequest.js<br/>(Chapter 2: per request)"]
+    Handle --> Body["runtime/readBody.js<br/>(JSON or form)"]
+    Handle --> Backend["openapi-backend<br/>(match + AJV)"]
+    Backend --> Exec["runtime/execute.js<br/>(CRUD on store)"]
+    Exec --> Resp["runtime/response.js<br/>(201 + Location / 303)"]
+    Resp --> Send["runtime/send.js<br/>(CORS, headers, JSON)"]
 ```
 
 Every piece has one clear owner:
 
 - **[`openapi-backend`](https://github.com/openapistack/openapi-backend)** owns **OpenAPI 3.0/3.1 parsing, `$ref` resolution, path/query/param routing, and AJV validation**.
-- **[`json-file-operations-store`](https://github.com/keshavsoft/json-file-operations-store)** owns **queued JSON-file CRUD persistence** (`readAll`, `readById`, `append`, `replaceById`, `updateById`, `deleteById`).
-- **`openapi-simple/v5`** owns only the **thin glue** that auto-registers every operation, parses JSON and HTML form (`application/x-www-form-urlencoded`) bodies, applies `Location` / `303` rules, and exposes a JSON-safe `blueprint`.
+- **[`json-file-operations-store`](https://github.com/keshavsoft/json-file-operations-store)** owns **queued JSON-file CRUD persistence** (`readAll`, `readById`, `append`, `replaceById`, `updateById`, `deleteById`) — and creates `data/` automatically on the first write.
+- **`src/v6/setup/`** runs **once at startup** — loops `api.getOperations()`, attaches one `dispatch` handler to each `operationId`, and returns the `routes` summary array.
+- **`src/v6/runtime/`** runs **on every incoming request** — checks URL encoding, reads JSON or HTML form (`application/x-www-form-urlencoded`) bodies, runs CRUD on the store, shapes `Location` / `303` responses, and sends HTTP output.
 
 ---
 
-## Chapter by Chapter (`v1` → `v5`)
+## Chapter by Chapter (`v1` → `v6`)
 
 ### Chapter 1 — `v1`: Keep it ultra-lean
 Built while slimming down [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2) (which had just replaced Hono with plain `node:http` and a tiny extract-ready `server/static-simple/` helper). `v1` handled only `GET` and `POST` in ~290 lines with a single dependency ([`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store)).
@@ -69,7 +74,19 @@ We moved the proven `openapi-backend` glue into `src/v5/`, uninstalled `openapi-
 
 Result:
 - **`appointment-notifier-v2/package.json`** is back down to just **2 dependencies**: `openapi-simple` and `socket.io`.
-- **`openapi-simple/src/v5/`** gives every app full OpenAPI 3.0/3.1 + AJV + JSON/form CRUD + `303` redirects + JSON blueprint export in one thin package.
+- **`openapi-simple@5.1.1`** (currently published on npm) ships `v5` with `openapi-backend`, AJV, JSON/form CRUD, `303` redirects, and `blueprint` export.
+
+### Chapter 8 — `v6`: Strip the Extras and Tell the Two-Chapter Story
+Looking closely at `src/v5/` alongside `appointment-notifier-v2`, we noticed several leftovers that didn't earn their keep:
+- **Redundant eager `mkdir`:** `json-file-operations-{create,update,delete}` already call `mkdir(..., { recursive: true })` on the first write, and `read` returns `[]` on `ENOENT`.
+- **Unused `blueprint` wrapper:** `openapi-backend` already owns the parsed operations via `api.getOperations()`.
+- **Unused `startServer` and extra return fields:** `appointment-notifier-v2` only imports `createApp` and only uses `{ handleRequest, routes }` (it creates its own `node:http` server alongside static files and Socket.IO).
+- **Mixed startup + runtime file:** `methods.js` did both route registration at startup and CRUD execution per request.
+
+`src/v6/` fixes all four without adding new abstractions:
+- Exports only `createApp` and returns only `{ handleRequest, routes }`.
+- Moves files into **`setup/register.js`** (Chapter 1: startup — builds `routes` array and attaches `dispatch`) and **`runtime/{handleRequest,readBody,execute,response,send}.js`** (Chapter 2: per request).
+- Moves earlier milestones `v1`–`v4` into `archive/src/`, leaving only `v5` and `v6` in `src/`; ready to bump and publish after `5.1.1`.
 
 ---
 
