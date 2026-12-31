@@ -1,6 +1,6 @@
 {
   "name": "openapi-simple",
-  "version": "7.1.1",
+  "version": "7.1.2",
   "description": "Minimal OpenAPI 3.0.3 HTTP API bridge backed by json-file-operations-store",
   "type": "module",
   "main": "./src/index.js",
