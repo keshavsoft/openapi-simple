@@ -1,338 +1,346 @@
 # openapi-simple
 
-Minimal **OpenAPI 3.0.3** HTTP API bridge backed by [`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store) — and as of **`v5`**, powered internally by [`openapi-backend`](https://github.com/openapistack/openapi-backend) for spec parsing, routing, and AJV validation.
+Minimal **OpenAPI 3.0.3** HTTP API bridge backed by [`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store) and powered internally by [`openapi-backend`](https://github.com/openapistack/openapi-backend) for spec parsing, routing, and AJV validation.
 
-Pass a standard `openapi3.json` and a port — get validated JSON file-backed CRUD endpoints, native HTML form support (`application/x-www-form-urlencoded`), `201 + Location` / `303` redirects, `/openapi3.json`, and a **JSON-safe in-memory blueprint**.
+Pass a standard `openapi3.json` — get validated JSON file-backed CRUD endpoints, **JSON + plain text + URL-encoded + `multipart/form-data`**, native HTML form **`_method` override** (`PUT` / `PATCH` / `DELETE`), **two explicit zero-dependency file-storage modes** (`diskWithMetadata` and `base64InJson`), **`201 + Location` / safe `303` redirects**, and `/openapi3.json`.
 
-[![npm version](https://img.shields.io/npm/v/openapi-simple)](https://www.npmjs.com/package/openapi-simple) [![Node >=20](https://img.shields.io/badge/node-%3E%3D20-339933)](https://nodejs.org) [![GitHub Pages Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0969da)](https://keshavsoft.github.io/openapi-simple/) [![Powered by openapi-backend](https://img.shields.io/badge/powered%20by-openapi--backend-6f42c1)](https://github.com/openapistack/openapi-backend) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/keshavsoft/openapi-simple)
+[![version](https://img.shields.io/badge/version-7.0.0-0969da)](./package.json) [![npm version](https://img.shields.io/npm/v/openapi-simple)](https://www.npmjs.com/package/openapi-simple) [![Node >=20](https://img.shields.io/badge/node-%3E%3D20-339933)](https://nodejs.org) [![GitHub Pages Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0969da)](https://keshavsoft.github.io/openapi-simple/) [![Powered by openapi-backend](https://img.shields.io/badge/powered%20by-openapi--backend-6f42c1)](https://github.com/openapistack/openapi-backend) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/keshavsoft/openapi-simple)
 
-**[Docs (GitHub Pages)](https://keshavsoft.github.io/openapi-simple/)** · **[The Full Story (docs/STORY.md)](./docs/STORY.md)** · **[npm](https://www.npmjs.com/package/openapi-simple)** · **[GitHub](https://github.com/keshavsoft/openapi-simple)** · **[openapi-backend](https://github.com/openapistack/openapi-backend)** · **[json-file-operations-store](https://www.npmjs.com/package/json-file-operations-store)**
+**[Docs (GitHub Pages)](https://keshavsoft.github.io/openapi-simple/)** · **[The Full Story (docs/STORY.md)](./docs/STORY.md)** · **[npm](https://www.npmjs.com/package/openapi-simple)** · **[GitHub](https://github.com/keshavsoft/openapi-simple)** · **[openapi-backend](https://github.com/openapistack/openapi-backend)** · **[json-file-operations-store](https://www.npmjs.com/package/json-file-operations-store)** · **[appointment-notifier-v2](https://github.com/keshavsoft/appointment-notifier-v2)**
 
 ---
 
-## The Story in 30 Seconds (`v1` → `v6`)
+## The Story in 30 Seconds (`v1` → `v7`)
 
-This package evolved one real step at a time while building [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2):
+This package evolved one real step at a time while building [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2) — every folder represents a real chapter, not an abstract layer:
 
 | Version | What changed | What we learned |
 | :--- | :--- | :--- |
-| **`v1`** *(default root export)* | Hand-rolled `node:http` bridge for `GET` + `POST` only. | Super lean (~4.7 kB), great starting point. |
-| **`v2`** | Added `PUT`/`PATCH`/`DELETE`, `{id}` path params, `methods/` naming, `application/x-www-form-urlencoded`, and `response.js` (`201 + Location`, `303` redirect). | Hand-rolling OpenAPI parsing, `$ref` resolution, and validation started growing subtle edge cases. |
-| **`v3`** | Simplified to a flat endpoints array for `GET` + `POST`. | Two-phase mental model clicked: *build endpoints once → filter by path → find by method → run*. |
-| **`v4`** | Pure JSON blueprint exporter (`createBlueprint` / `exportBlueprint`). | Separating **data** (`blueprint.json`) from **JS functions** made the whole engine readable at a glance. |
-| **`v5`** *(npm `5.1.1`)* | Adopted [`openapi-backend`](https://github.com/openapistack/openapi-backend) inside `openapi-simple` + auto-wired [`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store) + `api.getOperations()` blueprint. | Stop reinventing OpenAPI routing and AJV validation — keep `openapi-simple` focused on being the thin JSON-file bridge. |
-| **`v6`** *(unreleased on main)* | Dropped eager `mkdir`, `blueprint` wrappers, and `startServer`. Returns only `{ handleRequest, routes }` and splits files into **`setup/`** vs **`runtime/`**. | Tell the real two-chapter story directly in the folder layout and export only what callers actually use. |
+| **`v1`** *(archived)* | Hand-rolled `node:http` bridge for `GET` + `POST` only. | Super lean (~4.7 kB), great starting point. |
+| **`v2`** *(archived)* | Added `PUT`/`PATCH`/`DELETE`, `{id}` path params, `methods/` naming, `application/x-www-form-urlencoded`, and `response.js` (`201 + Location`, `303` redirect). | Hand-rolling OpenAPI parsing, `$ref` resolution, and validation grows subtle edge cases. |
+| **`v3`** *(archived)* | Simplified to a flat endpoints array for `GET` + `POST`. | Two-phase mental model clicked: *build endpoints once → filter by path → find by method → run*. |
+| **`v4`** *(archived)* | Pure JSON blueprint exporter (`createBlueprint` / `exportBlueprint`). | Separating **data** (`blueprint.json`) from **JS functions** made the engine readable at a glance. |
+| **`v5`** *(npm `5.1.1`)* | Adopted [`openapi-backend`](https://github.com/openapistack/openapi-backend) + auto-wired [`json-file-operations-store`](https://www.npmjs.com/package/json-file-operations-store) + `api.getOperations()` blueprint export. | Stop reinventing OpenAPI routing and AJV validation — keep `openapi-simple` a thin JSON-file bridge. |
+| **`v6`** | Dropped eager `mkdir`, `blueprint` wrapper, and `startServer`. Returns only `{ handleRequest, routes }` and splits files into **`setup/`** vs **`runtime/`**. | Tell the real two-chapter story directly in the folder tree and export only what callers use. |
+| **`v7`** *(root default `.` and `./v7`)* | Unfolded `runtime/` into **`dataProcessing/`**, **`fileStorage/`**, and **`routeHandling/`**. Added native form **`_method` override**, repeated form keys, **all `multipart/form-data` combinations** (raw `Buffer` parsing), and **two explicit file-storage folders** (`diskWithMetadata/` and `base64InJson/`) in plain vanilla Node.js. | Zero extra dependencies needed for real HTML forms and small uploads — keep every story in its own readable folder instead of generalizing. |
 
-Read the complete narrative, Mermaid diagram, and ecosystem comparison in **[docs/STORY.md](./docs/STORY.md)**.
+Read the complete narrative, diagrams, design notes, and ecosystem comparison in **[docs/STORY.md](./docs/STORY.md)**.
 
 ---
 
-## Key Upstream Repos (Don't Lose These!)
+## V7 Architecture — Four Readable Chapters
 
-`openapi-simple/v5` stands on the shoulders of these great open-source packages:
+```mermaid
+flowchart LR
+    Spec["openapi3.json"] --> App["src/v7/app.js<br/>(createApp)"]
+    App --> Ch1["1. setup/register.js<br/>(startup)"]
+    Req["HTTP request"] --> Ch2["2. dataProcessing/<br/>(contentType/ + method.js)"]
+    Ch2 --> Ch3["3. fileStorage/<br/>(diskWithMetadata/ or base64InJson/)"]
+    Ch3 --> Ch4["4. routeHandling/<br/>(match, AJV, persist, CRUD, 201/303, send)"]
+```
 
-| Repo / Package | Links | Why it matters |
-| :--- | :--- | :--- |
-| **`openapi-backend`** | [GitHub](https://github.com/openapistack/openapi-backend) · [npm](https://www.npmjs.com/package/openapi-backend) · [openapistack.co](https://openapistack.co) | Framework-agnostic OpenAPI 3.0/3.1 router, parameter parser, AJV validator, and `api.getOperations()` flattener. Powering `src/v5`. |
-| **`json-file-operations-store`** | [GitHub](https://github.com/keshavsoft/json-file-operations-store) · [npm](https://www.npmjs.com/package/json-file-operations-store) | Queued JSON-file CRUD store (`readAll`, `readById`, `append`, `replaceById`, `updateById`, `deleteById`). |
-| **`ajv`** | [npm](https://www.npmjs.com/package/ajv) | The fast JSON Schema validator running inside `openapi-backend`. |
-| **`@readme/openapi-parser`** | [npm](https://www.npmjs.com/package/@readme/openapi-parser) | OpenAPI 3.0/3.1 validation & `$ref` dereferencing (modern fork of [`@apidevtools/swagger-parser`](https://www.npmjs.com/package/@apidevtools/swagger-parser)). |
-| **`appointment-notifier-v2`** | [GitHub](https://github.com/keshavsoft/appointment-notifier-v2) | Real-world CareCall clinic app using `openapi-simple/v5` + `static-simple` + Socket.IO. |
-
-Other useful tools we evaluated during research: [`json-server`](https://www.npmjs.com/package/json-server) (instant `db.json` CRUD without OpenAPI), [Stoplight Prism](https://github.com/stoplightio/prism) (stateless OpenAPI mock server), [`fastify-openapi-glue`](https://www.npmjs.com/package/fastify-openapi-glue), and [`express-openapi-validator`](https://www.npmjs.com/package/express-openapi-validator).
+```text
+src/v7/
+├── index.js                              # Public entry: exports createApp (default + named)
+├── app.js                                # Reads like the 4-chapter table of contents
+├── setup/
+│   └── register.js                       # Ch 1 (startup): bind OpenAPI ops + staged upload persist/cleanup
+├── dataProcessing/                       # Ch 2 (per request): raw bytes -> parsed body + _method
+│   ├── index.js                          # readRawBody (configurable limit) + processBody -> { body, files }
+│   ├── method.js                         # POST form _method=PUT|PATCH|DELETE override
+│   └── contentType/
+│       ├── index.js                      # Explicit Content-Type dispatcher
+│       ├── json.js                       # application/json & *+json
+│       ├── text.js                       # text/plain
+│       ├── urlencoded/
+│       │   └── index.js                  # Text fields, repeated keys -> array, blank optional omitted
+│       └── multipart/
+│           ├── index.js                  # Text + raw Buffer files, skips empty unselected file inputs
+│           ├── boundary.js               # Extracts boundary from Content-Type
+│           ├── parseParts.js             # Splits raw Buffer cleanly (binary bytes untouched)
+│           └── readDisposition.js        # name, filename, RFC 5987 filename* (UTF-8), part Content-Type
+├── fileStorage/                          # Ch 3 (explicit switch: fileStorage: "disk" | "base64")
+│   ├── index.js                          # 2-line explicit selector (defaults to "disk")
+│   ├── diskWithMetadata/
+│   │   ├── index.js                      # Wires <dataRoot>/uploads/ & ${apiRoot}/uploads/
+│   │   ├── saveFiles.js                  # Stages metadata; writes raw bytes only after AJV passes
+│   │   └── serveFile.js                  # Streams GET/HEAD /uploads/<storedAs> safely (nosniff + XSS guard)
+│   └── base64InJson/
+│       └── saveFiles.js                  # Stores { filename, contentType, size, data } inline in JSON
+└── routeHandling/                        # Ch 4 (per request): route, CRUD, 201/303, HTTP response
+    ├── handleRequest.js                  # Two-pass form parse, /openapi3.json, OPTIONS, /uploads/
+    ├── execute.js                        # GET / POST / PUT / PATCH / DELETE (+ canonical int IDs)
+    ├── response.js                       # 201 + Location links or safe relative 303 redirect
+    └── send.js                           # CORS, Allow, JSON, 204, structured errors
+```
 
 ---
 
 ## Install
 
-Requires Node.js `>=20` and ESM (`"type": "module"`).
+Requires Node.js `>=20` and ESM (`"type": "module"`). **Zero extra upload dependencies** (`multer`, `busboy`, `formidable` are not needed).
 
 ```bash
 npm install openapi-simple
 ```
 
-> **Note:** `src/v1/`–`src/v4/` were moved into `archive/src/`. npm `5.1.1` ships up to **`"openapi-simple/v5"`**; **`"openapi-simple/v6"`** is ready in `src/v6/` for the next publish.
+> **Package exports (`package.json` `7.0.0`):**
+> - `"openapi-simple"` and `"openapi-simple/v7"` → `src/v7/index.js` (`createApp`)
+> - `"openapi-simple/v6"` → `src/v6/index.js` (`createApp`)
+> - `"openapi-simple/v5"` → `src/v5/index.js` (`createApp`, `startServer`, `buildBlueprint`, `exportBlueprint`)
+>
+> **Local sibling development:** While iterating on both repos side-by-side before publishing `7.0.0`, a consumer app can depend on `"openapi-simple": "file:../openapi-simple"` (npm creates a symlink/junction so edits take effect immediately). Swap back to a published version or git URL before standalone CI/cloud deployment.
 
 ---
 
-## Quick Start (`v5`)
+## Quick Start (`v7`)
 
-1. Create `openapi3.json` (pure standard OpenAPI 3.0.3 — zero `x-*` extensions):
-
-```json
-{
-  "openapi": "3.0.3",
-  "info": { "title": "Appointments API", "version": "1.0.0" },
-  "tags": [{ "name": "appointments" }],
-  "paths": {
-    "/api/v1/appointments/show": {
-      "get": {
-        "operationId": "showAppointments",
-        "tags": ["appointments"],
-        "parameters": [{ "name": "id", "in": "query", "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } }
-      }
-    },
-    "/api/v1/appointments/create": {
-      "post": {
-        "operationId": "createAppointment",
-        "tags": ["appointments"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/AppointmentInput" } },
-            "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/AppointmentInput" } }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "links": {
-              "ShowAppointment": {
-                "operationId": "showAppointments",
-                "parameters": { "id": "$response.body#/id" }
-              }
-            }
-          },
-          "400": { "description": "Validation error" }
-        }
-      }
-    },
-    "/api/v1/appointments/update": {
-      "patch": {
-        "operationId": "updateAppointment",
-        "tags": ["appointments"],
-        "parameters": [{ "name": "id", "in": "query", "required": true, "schema": { "type": "string" } }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/AppointmentPatch" } }
-          }
-        },
-        "responses": { "200": { "description": "Updated" }, "404": { "description": "Not found" } }
-      }
-    },
-    "/api/v1/appointments/delete": {
-      "delete": {
-        "operationId": "deleteAppointment",
-        "tags": ["appointments"],
-        "parameters": [{ "name": "id", "in": "query", "required": true, "schema": { "type": "string" } }],
-        "responses": { "204": { "description": "Deleted" }, "404": { "description": "Not found" } }
-      }
-    }
-  }
-}
-```
-
-*(Full runnable specs are in [`examples/openapi3.v4.json`](./examples/openapi3.v4.json) for action paths and [`examples/openapi3.v2.json`](./examples/openapi3.v2.json) for REST `/{id}` paths.)*
-
-2. Create `app.js`:
-
-```js
-import { startServer } from "openapi-simple/v5";
-
-const app = await startServer({
-  openapiPath: "./openapi3.json",
-  dataRoot: "./data",
-  port: 3005
-});
-
-// Inspect the JSON-safe blueprint built directly from openapi-backend's getOperations():
-console.log(JSON.stringify(app.blueprint, null, 2));
-```
-
-3. Run it:
-
-```bash
-node app.js
-```
-
-> **Tip:** Pick **one** routing style per resource — either action paths (`/show`, `/create`, `/update?id=`, `/delete?id=`) **or** pure REST (`/appointments`, `/appointments/{id}`). Mixing both under the same prefix lets `PUT`/`PATCH`/`DELETE /show` match `/{id}` with `id = "show"`.
-
----
-
-## Pulling the Blueprint Out as JSON
-
-Because `v5` wraps [`openapi-backend`](https://github.com/openapistack/openapi-backend), you can extract the exact JSON-safe route plan without starting a server or touching `data/`:
-
-### CLI
-
-```bash
-npm run blueprint:v5
-# or specify custom input and output paths:
-node src/v5/exportBlueprint.js ./openapi3.json ./blueprint.json
-```
-
-### Programmatic
-
-```js
-import { exportBlueprint } from "openapi-simple/v5";
-
-const { blueprint } = await exportBlueprint({
-  openapiPath: "./openapi3.json",
-  outputPath: "./blueprint.json"
-});
-```
-
-Example output (pure JSON — no JS functions, safe from circular `$ref` errors):
-
-```json
-[
-  {
-    "path": "/api/v1/appointments/show",
-    "method": "GET",
-    "operationId": "showAppointments",
-    "resource": "appointments",
-    "hasBody": false,
-    "handler": "get",
-    "queryParams": ["id"]
-  },
-  {
-    "path": "/api/v1/appointments/create",
-    "method": "POST",
-    "operationId": "createAppointment",
-    "resource": "appointments",
-    "hasBody": true,
-    "handler": "post",
-    "schemaRef": "#/components/schemas/AppointmentInput"
-  }
-]
-```
-
-*(When you already have a running `app` from `createApp()` or `startServer()`, `app.blueprint` holds that exact same array.)*
-
----
-
-## Composing Inside an Existing `node:http` Server
-
-`createApp()` in `v5` exposes **`app.handleRequest(req, res, parsedUrl)`** so host apps (like [`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2)) can mount it alongside static files and Socket.IO cleanly:
+`createApp()` returns **`{ handleRequest, routes }`** so you can mount it cleanly inside any `node:http` server alongside static files and WebSockets:
 
 ```js
 import { createServer } from "node:http";
-import { createApp } from "openapi-simple/v5";
+import { createApp } from "openapi-simple/v7"; // or just "openapi-simple"
 
-const openApiApp = await createApp({ openapiPath: "./openapi3.json", dataRoot: "./data", port: 0 });
+const { handleRequest, routes } = await createApp({
+  openapiPath: "./openapi3.json",
+  dataRoot: "./data",
+  fileStorage: "disk" // "disk" (default) or "base64"
+});
+
 const server = createServer((req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  if (url.pathname === "/openapi3.json" || url.pathname.startsWith("/api/")) {
-    return openApiApp.handleRequest(req, res, url);
+
+  // Include "/uploads/" when serving files saved by fileStorage: "disk".
+  if (
+    url.pathname === "/openapi3.json" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/uploads/")
+  ) {
+    return handleRequest(req, res, url);
   }
-  // Serve static files or WebSockets for everything else
+
+  // Serve static files or WebSockets for everything else.
 });
+
+for (const route of routes) {
+  console.log(`${route.method} ${route.path} -> data/${route.resourceName}.json`);
+}
+
 server.listen(3001);
 ```
 
+No eager `mkdir` is performed at startup:
+- `data/` is created lazily on the first write by `json-file-operations-store`.
+- `data/uploads/` is created lazily on the first actual file upload in `"disk"` mode.
+
 ---
 
-## API Reference (`openapi-simple/v5`)
+## All Supported Form & Request-Body Combinations
+
+V7 handles every standard HTML form and API payload shape cleanly:
+
+| Format | Case | Parsed result passed to OpenAPI / AJV |
+| :--- | :--- | :--- |
+| **`application/json`** (`*+json`) | Standard JSON API body | Parsed JSON value (`_method` ignored) |
+| **`text/plain`** | Raw plain text body | Raw string (or `undefined` when empty) |
+| **`application/x-www-form-urlencoded`** | Text / date / tel fields | `{ date, patientName, mobile }` |
+| **`application/x-www-form-urlencoded`** | Blank optional field (`mobile=`) | Omitted so optional `minLength`/`pattern` rules don't fail; blank **required** fields are kept so AJV rejects them |
+| **`application/x-www-form-urlencoded`** | Repeated keys (`tags=urgent&tags=vip`) | `{ tags: ["urgent", "vip"] }` |
+| **`application/x-www-form-urlencoded`** | Hidden `_method=PUT\|PATCH\|DELETE` on `POST` | Effective method switched, `_method` stripped before AJV validation |
+| **`multipart/form-data`** | Text-only fields | `{ body, files: [] }` (does not create `uploads/`) |
+| **`multipart/form-data`** | Empty unselected `<input type="file">` (`filename=""`, 0 bytes) | Skipped cleanly (does not create `uploads/` or wipe existing files on `PATCH`) |
+| **`multipart/form-data`** | Single file only (no text fields) | `{ attachment: <fileMeta> }` |
+| **`multipart/form-data`** | Text fields + single file | `{ date, patientName, attachment: <fileMeta> }` |
+| **`multipart/form-data`** | Multiple files on different field names (`front`, `back`) | `{ front: <fileMeta>, back: <fileMeta> }` |
+| **`multipart/form-data`** | Multiple files on the same field name (`attachments` with `multiple`) | `{ attachments: [<fileMeta>, <fileMeta>] }` |
+| **`multipart/form-data`** | UTF-8 / non-ASCII filename (`filename*=UTF-8''...`) | Decoded safely (falls back to `filename="..."`) |
+| **`multipart/form-data`** | Hidden `_method=PUT\|PATCH\|DELETE` + text + file on `POST` | Effective method switched, `_method` stripped, file staged & persisted only after AJV passes |
+
+> **Why `handleRequest.js` parses form bodies twice:**
+> 1. **Pass 1** parses without an operation so `_method` can be discovered on `POST`.
+> 2. **Pass 2** matches the effective OpenAPI operation (`PUT`, `PATCH`, or `DELETE`) and re-parses with *that* operation's schema so its `required` fields control whether blank inputs are kept or omitted.
+
+---
+
+## HTML Form `_method` Override (`PUT`, `PATCH`, `DELETE`)
+
+Standard HTML `<form>` tags only support `GET` and `POST`. V7 lets you send semantic `PUT`, `PATCH`, and `DELETE` operations from pure zero-JS HTML:
+
+```html
+<!-- Edit an appointment (PATCH via action-path ?id=) -->
+<form action="/api/v1/appointments/form/update?id=1798684013302" method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="_method" value="PATCH">
+  <input type="text" name="patientName" value="Ravi Updated" required>
+  <input type="file" name="attachment">
+  <button type="submit">Update (PATCH)</button>
+</form>
+
+<!-- Delete an appointment (DELETE as a sibling form — never nested) -->
+<form action="/api/v1/appointments/form/delete?id=1798684013302" method="POST">
+  <input type="hidden" name="_method" value="DELETE">
+  <button type="submit">Delete (DELETE)</button>
+</form>
+```
+
+**Important rules:**
+- `_method` override is restricted to **`POST`** with **`application/x-www-form-urlencoded`** or **`multipart/form-data`**.
+- Only **`PUT`**, **`PATCH`**, and **`DELETE`** are accepted (case-insensitive, trimmed). Any other value (e.g. `TRACE`) returns **`400`**.
+- `_method` is **ignored** on `application/json` requests and **stripped** from form bodies before AJV runs (so `additionalProperties: false` passes).
+- **Keep `?id=` in the `action` query string** for action-path specs (`"in": "query"`). Putting `<input type="hidden" name="id">` in the body fails AJV with `400` when `additionalProperties: false` is set.
+
+---
+
+## File Storage Modes (`fileStorage/`)
+
+`dataProcessing/contentType/multipart/` stays completely pure — it returns real raw `Buffer` objects without writing to disk or encoding base64. Then `fileStorage/` explicitly handles storage using **two separate folders**:
+
+| Mode | Folder | What goes in `data/<resource>.json` | Where bytes live | Serving endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| **`"disk"`** *(default)* | `src/v7/fileStorage/diskWithMetadata/` | `{ filename, contentType, size, storedAs, url }` | `<dataRoot>/uploads/<uuid>-<filename>` | `GET` / `HEAD ${apiRoot}/uploads/<storedAs>` |
+| **`"base64"`** | `src/v7/fileStorage/base64InJson/` | `{ filename, contentType, size, data }` | Inline inside the JSON record (base64) | Returned inside JSON response (no `uploads/` dir created) |
+
+### Built-in safety guarantees (`diskWithMetadata`)
+- **Zero orphan files on `400`:** disk writes wait until after OpenAPI matching and AJV validation succeed inside `setup/register.js`.
+- **Zero orphan files on `404`:** if CRUD returns `>= 400` (e.g. `PATCH` on a missing ID), staged files written for that request are immediately deleted.
+- **Unique safe filenames:** `path.basename()` + control/reserved character scrubbing + `crypto.randomUUID()` prefix prevent overwrites and traversal.
+- **Safe serving & XSS protection:**
+  - `GET /uploads/<storedAs>` rejects `..`, `/`, `\`, `\0`, and bad `%` encoding (`400`).
+  - Sets `X-Content-Type-Options: nosniff`.
+  - Serves only `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, and `.txt` as `inline`; **everything else** (including `.html` and `.svg`) is forced to `application/octet-stream` + `Content-Disposition: attachment`.
+
+Matching OpenAPI 3 schema for `"disk"` mode:
+
+```json
+{
+  "type": "object",
+  "required": ["filename", "contentType", "size", "storedAs", "url"],
+  "properties": {
+    "filename": { "type": "string" },
+    "contentType": { "type": "string" },
+    "size": { "type": "integer" },
+    "storedAs": { "type": "string" },
+    "url": { "type": "string" }
+  },
+  "additionalProperties": false
+}
+```
+
+For `"base64"` mode, swap `storedAs` + `url` for `"data": { "type": "string" }`.
+
+---
+
+## Responses & Redirects (`201 + Location` & `303 See Other`)
+
+Redirects are declared **purely in `openapi3.json`** — zero `x-*` extensions:
+
+1. **`201` + `Location` link** (JSON API default): declare `"201"` with `links.<Name>.operationId` (e.g. `"id": "$response.body#/id"`). V7 returns the created JSON plus `Location` and `Access-Control-Expose-Headers: Location`.
+2. **`303 See Other` redirect** (native HTML forms): **omit** the default success code (`201`/`200`/`204`) and declare `"303"` using either:
+   - `links.<Name>.operationId` (dynamic target like `/api/v1/appointments/show?id=<id>`), or
+   - a safe relative `headers.Location.schema.default` (e.g. `"/bookings/v9/"`).
+3. **Open-redirect protection:** `Location` defaults must start with a single `/`. Values starting with `//` or `/\` are rejected.
+
+> **Tip when mixing JSON `fetch()` and HTML forms:** Keep separate routes pointing to the same resource tag — e.g. `/api/v1/appointments/{create,update,delete}` returning `201`/`200`/`204` JSON, and `/api/v1/appointments/form/{create,update,delete}` returning `303` to an HTML page. If a `fetch()` caller expects JSON `.id`, redirecting it to an HTML page will break `JSON.parse`.
+
+---
+
+## API Reference (`openapi-simple/v7`)
+
+### `createApp(options)`
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | `openapi` | `undefined` | In-memory OpenAPI 3.x object (takes priority over `openapiPath`). |
 | `openapiPath` | `./openapi3.json` | Path to OpenAPI 3.x JSON file resolved from `process.cwd()`. |
-| `port` | `PORT` env or `3005` | TCP port (`0..65535`). |
-| `host` | `HOST` env or all interfaces | Optional bind hostname/IP. |
-| `dataRoot` | `./data` | JSON data directory resolved from `process.cwd()`. |
-| `apiRoot` | `""` | Optional URL prefix (e.g., `"/poc"` or `"/v1"`). |
+| `dataRoot` | `./data` | Directory for JSON data files (and `uploads/` in `"disk"` mode). |
+| `apiRoot` | `""` | Optional URL prefix (e.g. `"/poc"` or `"/v1"`). Also prefixes `/uploads/`. |
 | `strict` | `true` | Passed to `openapi-backend` — throws at startup on invalid specs. |
+| `fileStorage` | `"disk"` | Explicit upload storage strategy: `"disk"` (`diskWithMetadata/`) or `"base64"` (`base64InJson/`). |
+| `maxBodyBytes` | `1048576` (1 MB) | Maximum request body size before returning `413`. |
 
-### Returned object
+Returns **`{ handleRequest, routes }`** where each item in `routes` is `{ method, path, operationId, resourceName }`.
 
-`createApp(options)` returns `{ server, handleRequest, api, blueprint, routes, store, openapi, port, host, dataRoot }`.  
-`startServer(options)` returns the same object plus bound `url`.
-
-### Supported operations (`v5`)
+### Supported HTTP operations (`v7`)
 
 | Method | Store call | Success | Errors |
 | :--- | :--- | :--- | :--- |
 | `GET` | `readAll()` / `readById(id)` | `200` | `404` |
-| `POST` | `append(body)` | `201` (+ `Location` link) or `303` redirect | `400`, `413` |
-| `PUT` | `replaceById(id, body)` | `200` or `303` redirect | `400`, `404`, `413` |
-| `PATCH` | `updateById(id, body)` | `200` or `303` redirect | `400`, `404`, `413` |
+| `POST` | `append(body)` | `201` (+ `Location` link) or `303` redirect | `400`, `413`, `415` |
+| `PUT` | `replaceById(id, body)` | `200` or `303` redirect | `400`, `404`, `413`, `415` |
+| `PATCH` | `updateById(id, body)` | `200` or `303` redirect | `400`, `404`, `413`, `415` |
 | `DELETE` | `deleteById(id)` | `204` or `303` redirect | `400`, `404` |
 | `OPTIONS` | Route-scoped preflight | `204` + `Allow` | `404` |
 | `GET /openapi3.json` | Active raw OpenAPI spec | `200` | `405` |
+| `GET` / `HEAD /uploads/<storedAs>` | Stream uploaded file (`fileStorage: "disk"`) | `200` | `400`, `403`, `404`, `405` |
 
-- Supports both **`application/json`** and **`application/x-www-form-urlencoded`** (native HTML `<form method="POST">`; blank optional fields are omitted).
-- **`303 See Other` redirects**: declared purely in OpenAPI via `responses["303"]` (without the default `201`/`200`/`204`) using either `links.<name>.operationId` (`$response.body#/...`) or a safe relative `headers.Location.schema.default` (blocks `//...` and `/\...` open redirects).
-- **Canonical integer ID matching**: `"1"` matches numeric `1`, while `"01"` will not alias `1`.
-- **1 MB body limit** (`413`), malformed JSON (`400`), bad `%` encoding (`400`), and safe resource name validation (`/^[a-zA-Z0-9_-]+$/`).
+- **Canonical integer ID matching:** `"1"` matches numeric `1`, while `"01"` will not alias `1`.
+- **Action paths vs REST `/{id}`:** Pick one style per resource prefix so `PUT`/`PATCH`/`DELETE /show` never collides with `/{id}` (`id = "show"`).
+- **Safe resource names:** Resource names (first tag or last static segment) are validated against `/^[a-zA-Z0-9_-]+$/`.
+- **Bad URL encoding & oversized bodies:** Malformed `%` encoding and null bytes return `400`; bodies over `maxBodyBytes` return `413`; unsupported `Content-Type` returns `415`.
 
 ---
 
-## What Changed in `v6` (`setup/` vs `runtime/`)
+## Real-World Showcase (`appointment-notifier-v2`)
 
-`v6` trims `v5` down to the exact surface a host `node:http` server needs:
+[`appointment-notifier-v2`](https://github.com/keshavsoft/appointment-notifier-v2) exercises every layer of `openapi-simple/v7` side-by-side on the same `data/appointments.json` store:
 
-- **One export:** `createApp(options)` (removed `startServer`, `parsePort`, `port`, `host`, and CLI boot code).
-- **Two returned values:** `{ handleRequest, routes }` (removed `server`, `api`, `store`, `openapi`, `dataRoot`, and `blueprint`).
-- **No eager `mkdir`:** `json-file-operations-store` creates `data/` automatically on the first write; reads before any write return `[]`.
-- **Two-chapter folder layout:** `setup/` runs once at startup, `runtime/` runs on every incoming HTTP request.
+- **Bookings V8 (`/bookings/v8/`):** auto-generated JSON CRUD UI calling `/api/v1/appointments/{show,create,update,delete}` via `fetch()`.
+- **Bookings V9 (`/bookings/v9/`):** all-in-one native HTML forms with `enctype="multipart/form-data"`, `_method=PATCH`/`DELETE`, `303` redirects, and **Open file** links (`GET /uploads/...`).
+- **Bookings V10 (`/bookings/v10/`):** zero-dependency gallery of **9 standalone story folders** — including zero-JS `urlencoded` create, zero-JS `multipart` upload, edit/replace/keep file, attachment gallery, JSON API explorer (plus `405` proof that `_method` is ignored on JSON), and live `/openapi3.json` contract inspector.
 
-```text
-src/v6/
-├── index.js              # public entry: exports createApp
-├── app.js                # wires spec + store, calls setup/, returns { handleRequest, routes }
-├── setup/
-│   └── register.js       # loops api.getOperations(), attaches dispatch(), builds routes array
-└── runtime/
-    ├── handleRequest.js  # URL check, /openapi3.json, OPTIONS, body read, api.handleRequest()
-    ├── readBody.js       # parses JSON or form-urlencoded body
-    ├── execute.js        # runs GET / POST / PUT / PATCH / DELETE on store (+ allowedMethodsFor)
-    ├── response.js       # picks 201+Location / 303 redirect from OpenAPI spec
-    └── send.js           # writes CORS/Allow headers and JSON/204/error response
-```
+---
 
-```js
-import { createServer } from "node:http";
-import { createApp } from "openapi-simple/v6";
+## Previous Versions Still Exported (`v5`, `v6`)
 
-const { handleRequest, routes } = await createApp({
-  openapiPath: "./openapi3.json",
-  dataRoot: "./data"
-});
+- **`openapi-simple/v6`**: leaner pre-upload engine (`setup/` + `runtime/`), `createApp()` → `{ handleRequest, routes }`, supports JSON and `application/x-www-form-urlencoded` without `_method` or `multipart`.
+- **`openapi-simple/v5`**: published in npm `5.1.1`. Includes `startServer()`, `buildBlueprint()`, and `exportBlueprint()` for extracting a JSON-safe route plan without starting a server:
+  ```bash
+  npm run blueprint:v5
+  # or custom input/output paths:
+  node src/v5/exportBlueprint.js ./openapi3.json ./blueprint.json
+  ```
 
-const server = createServer((req, res) => {
-  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  if (url.pathname === "/openapi3.json" || url.pathname.startsWith("/api/")) {
-    return handleRequest(req, res, url);
-  }
-  // Serve static files or WebSockets for everything else
-});
+---
 
-console.log(routes);
-server.listen(3001);
-```
+## Key Upstream Repos
 
-`createApp` options in `v6`: `openapi`, `openapiPath` (`./openapi3.json`), `dataRoot` (`./data`), `apiRoot` (`""`), `strict` (`true`).
+| Repo / Package | Links | Why it matters |
+| :--- | :--- | :--- |
+| **`openapi-backend`** | [GitHub](https://github.com/openapistack/openapi-backend) · [npm](https://www.npmjs.com/package/openapi-backend) · [Docs](https://openapistack.co) | Framework-agnostic OpenAPI 3.0/3.1 router, param parser, AJV validator, and `api.getOperations()`. |
+| **`json-file-operations-store`** | [GitHub](https://github.com/keshavsoft/json-file-operations-store) · [npm](https://www.npmjs.com/package/json-file-operations-store) | Queued JSON-file CRUD store (`readAll`, `readById`, `append`, `replaceById`, `updateById`, `deleteById`). |
+| **`ajv`** | [npm](https://www.npmjs.com/package/ajv) | JSON Schema validator running inside `openapi-backend`. |
+| **`@readme/openapi-parser`** | [npm](https://www.npmjs.com/package/@readme/openapi-parser) | OpenAPI 3.0/3.1 validation & `$ref` dereferencing (fork of [`@apidevtools/swagger-parser`](https://www.npmjs.com/package/@apidevtools/swagger-parser)). |
+| **`appointment-notifier-v2`** | [GitHub](https://github.com/keshavsoft/appointment-notifier-v2) | Real-world CareCall clinic app showcasing `openapi-simple/v7` + `socket.io`. |
 
 ---
 
 ## Repo Layout
 
 ```text
-openapi3.json            # sample patients spec (v1)
-examples/                # openapi3.v2.json (REST), openapi3.v4.json (action CRUD), blueprint.v4.json, blueprint.v5.json
+openapi3.json               # Sample patients spec (v1)
+examples/                   # openapi3.v2.json (REST), openapi3.v4.json (action CRUD), blueprint.v4/v5.json
 docs/
-  index.html             # GitHub Pages documentation site
-  STORY.md               # full evolution story, architecture diagram & external references
+  index.html                # GitHub Pages documentation site
+  STORY.md                  # Full v1 -> v7 evolution story, diagrams & design notes
 archive/
-  src/v1/ .. src/v4/     # earlier milestones moved out of src/
+  src/v1/ .. src/v4/        # Earlier milestones moved out of src/
 src/
-  index.js               # root export (currently points to ./v1/index.js — update before publish)
-  v5/                    # published in npm 5.1.1 (openapi-backend + startServer + exportBlueprint)
-  v6/                    # leanest engine on main (createApp -> { handleRequest, routes }, setup/ + runtime/)
-test/                    # app.test.js, v2.test.js, v3.test.js, v4.test.js, v5.test.js, v6.test.js
-data/                    # JSON data directory
+  index.js                  # Root export -> ./v7/index.js
+  v5/                       # npm 5.1.1 (openapi-backend + startServer + exportBlueprint)
+  v6/                       # Two-chapter engine (setup/ + runtime/)
+  v7/                       # Four-chapter engine (setup/ + dataProcessing/ + fileStorage/ + routeHandling/)
+test/                       # app, v2..v6, v7-dataProcessing.test.js, v7.test.js
+data/                       # JSON data directory (created lazily on first write)
 ```
 
 ## Run Tests
 
 ```bash
-npm test
+npm test              # Runs test/v7.test.js
+npm run test:v7:unit  # Runs test/v7-dataProcessing.test.js (pure parsers + _method)
+npm run test:v6       # Runs test/v6.test.js
 ```
 
-Runs the test suites via `node --test`.
+*(On PowerShell with script execution restricted, use `npm.cmd test` or `node --test test/v7.test.js test/v7-dataProcessing.test.js`.)*
 
 ## License
 

@@ -1,17 +1,14 @@
 {
   "name": "openapi-simple",
-  "version": "6.1.1",
+  "version": "7.1.1",
   "description": "Minimal OpenAPI 3.0.3 HTTP API bridge backed by json-file-operations-store",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
     ".": "./src/index.js",
-    "./v1": "./src/v1/index.js",
-    "./v2": "./src/v2/index.js",
-    "./v3": "./src/v3/index.js",
-    "./v4": "./src/v4/index.js",
     "./v5": "./src/v5/index.js",
-    "./v6": "./src/v6/index.js"
+    "./v6": "./src/v6/index.js",
+    "./v7": "./src/v7/index.js"
   },
   "files": [
     "src",
@@ -21,13 +18,11 @@
     "access": "public"
   },
   "scripts": {
-    "start": "node src/v1/app.js",
-    "test": "node --test",
-    "start:v2": "node src/v2/app.js",
-    "start:v3": "node src/v3/app.js",
-    "blueprint:v4": "node src/v4/export.js",
-    "start:v5": "node src/v5/app.js",
-    "blueprint:v5": "node src/v5/exportBlueprint.js"
+    "test": "node --test test/v7.test.js",
+    "test:v6": "node --test test/v6.test.js",
+    "test:v7": "node --test test/v7.test.js",
+    "blueprint:v5": "node src/v5/exportBlueprint.js",
+    "test:v7:unit": "node --test test/v7-dataProcessing.test.js"
   },
   "engines": {
     "node": ">=20"
