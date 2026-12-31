@@ -1,6 +1,6 @@
 {
   "name": "openapi-simple",
-  "version": "7.1.2",
+  "version": "8.0.0",
   "description": "Minimal OpenAPI 3.0.3 HTTP API bridge backed by json-file-operations-store",
   "type": "module",
   "main": "./src/index.js",
@@ -8,7 +8,8 @@
     ".": "./src/index.js",
     "./v5": "./src/v5/index.js",
     "./v6": "./src/v6/index.js",
-    "./v7": "./src/v7/index.js"
+    "./v7": "./src/v7/index.js",
+    "./v8": "./src/v8/index.js"
   },
   "files": [
     "src",
@@ -18,9 +19,10 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/v7.test.js",
+    "test": "node --test test/v8-formats.test.js",
     "test:v6": "node --test test/v6.test.js",
     "test:v7": "node --test test/v7.test.js",
+    "test:v8": "node --test test/v8-formats.test.js",
     "blueprint:v5": "node src/v5/exportBlueprint.js",
     "test:v7:unit": "node --test test/v7-dataProcessing.test.js"
   },
@@ -28,6 +30,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "ajv-formats": "^2.1.1",
     "json-file-operations-store": "^3.0.0",
     "openapi-backend": "^5.26.1"
   },
